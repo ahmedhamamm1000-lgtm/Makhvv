@@ -1,0 +1,42 @@
+name: Ahmed Hamam Instant Bot
+on:
+  push:               # سيعمل فوراً بمجرد حفظ الكود
+  schedule:
+    - cron: '0 6 * * *'   # 8 صباحاً مصر
+    - cron: '0 10 * * *'  # الظهر (20 رسالة)
+    - cron: '0 13 * * *'  # العصر (20 رسالة)
+    - cron: '0 20 * * *'  # 10 مساءً
+    - cron: '0 * * * *'   # كل ساعة
+  workflow_dispatch:      # للتشغيل اليدوي
+
+jobs:
+  broadcast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Immediate Execution
+        shell: bash
+        run: |
+          TOKEN="8547376425:AAGHy5gDX7gaNI9c9r2L4mdvvu7YxIObyEk"
+          CHANNEL="@AhmedMods2"
+          HEADER="🤲 <b>ادعوا لأحمد همام</b>"
+          
+          # --- رسالة التجربة الفورية التي طلبتها ---
+          curl -s -X POST "https://api.telegram.org/bot$TOKEN/sendMessage" \
+            -d "chat_id=$CHANNEL" \
+            -d "parse_mode=HTML" \
+            -d "text=$HEADER%0A%0A⚡ <b>اختبار فوري ناجح!</b>%0Aالبوت شغال الآن وسيرسل الأذكار والآيات في مواعيدها."
+
+          # --- منطق المواعيد الشامل ---
+          HOUR=$(date +%H)
+          if [ "$HOUR" == "06" ]; then
+            curl -s -X POST "https://api.telegram.org/bot$TOKEN/sendMessage" -d "chat_id=$CHANNEL" -d "parse_mode=HTML" -d "text=$HEADER%0A%0A☀️ <b>أذكار الصباح</b>"
+          elif [ "$HOUR" == "10" ] || [ "$HOUR" == "13" ]; then
+            for i in {1..20}; do
+              RES=$(curl -s "https://api.aladhan.com/v1/ayah/random/ar.alafasy")
+              TXT=$(echo $RES | jq -r '.data.text')
+              curl -s -X POST "https://api.telegram.org/bot$TOKEN/sendMessage" -d "chat_id=$CHANNEL" -d "parse_mode=HTML" -d "text=$HEADER%0A%0A📖 <b>ورد ($i/20)</b>%0A$TXT"
+              sleep 2
+            done
+          elif [ "$HOUR" == "20" ]; then
+            curl -s -X POST "https://api.telegram.org/bot$TOKEN/sendMessage" -d "chat_id=$CHANNEL" -d "parse_mode=HTML" -d "text=$HEADER%0A%0A🌙 <b>أذكار المساء والنوم</b>"
+          fi
